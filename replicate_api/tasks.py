@@ -2,7 +2,7 @@ from celery import shared_task
 from django.conf import settings
 import replicate
 import os
-from .models import ReplicateRequest
+from .models import ReplicateRequest, MockupRequest
 from .storage import BackblazeB2Storage
 
 
@@ -41,6 +41,23 @@ def process_replicate_request(self, request_id):
         request_obj.status = 'completed'
         request_obj.save()
         
+        # Update any associated MockupRequest
+        try:
+            mockup_request = MockupRequest.objects.get(replicate_request=request_obj)
+            mockup_request.status = 'completed'
+            mockup_request.mockup_url = result_url
+            mockup_request.b2_mockup_url = request_obj.b2_file_url
+            mockup_request.save()
+            
+            # Create gallery entry for completed mockup
+            from .models import MockupGallery
+            MockupGallery.objects.get_or_create(
+                mockup_request=mockup_request,
+                defaults={'is_public': True}
+            )
+        except MockupRequest.DoesNotExist:
+            pass
+        
         return {
             'status': 'completed',
             'request_id': str(request_id),
@@ -60,6 +77,15 @@ def process_replicate_request(self, request_id):
             request_obj.status = 'failed'
             request_obj.error_message = str(e)
             request_obj.save()
+            
+            # Update any associated MockupRequest
+            try:
+                mockup_request = MockupRequest.objects.get(replicate_request=request_obj)
+                mockup_request.status = 'failed'
+                mockup_request.error_message = str(e)
+                mockup_request.save()
+            except MockupRequest.DoesNotExist:
+                pass
         except:
             pass
         

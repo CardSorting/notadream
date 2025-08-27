@@ -7,10 +7,12 @@ import replicate
 import os
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
-from .models import ReplicateRequest, UserProfile, CreditTransaction
+from .models import ReplicateRequest, UserProfile, CreditTransaction, MockupTemplate, MockupRequest, MockupGallery
 from .serializers import (
     ReplicateRequestSerializer, ReplicateRequestCreateSerializer, GalleryItemSerializer,
-    UserProfileSerializer, CreditTransactionSerializer, AddCreditsSerializer, DeductCreditsSerializer
+    UserProfileSerializer, CreditTransactionSerializer, AddCreditsSerializer, DeductCreditsSerializer,
+    MockupTemplateSerializer, MockupRequestSerializer, MockupRequestCreateSerializer, MockupGallerySerializer,
+    MockupGalleryPublicSerializer, BulkMockupRequestSerializer
 )
 from .tasks import process_replicate_request, download_replicate_result, upload_to_b2
 
