@@ -3,6 +3,7 @@ from django.conf import settings
 import replicate
 import os
 from .models import ReplicateRequest
+from .storage import BackblazeB2Storage
 
 
 @shared_task(bind=True)
@@ -28,13 +29,23 @@ def process_replicate_request(self, request_id):
             result_url = str(output)
         
         request_obj.result_url = result_url
+        
+        try:
+            b2_storage = BackblazeB2Storage()
+            file_name = f"replicate_output_{request_id}.jpg"
+            b2_url = b2_storage.upload_from_url(result_url, file_name)
+            request_obj.b2_file_url = b2_url
+        except Exception as e:
+            print(f"Failed to upload to B2: {e}")
+        
         request_obj.status = 'completed'
         request_obj.save()
         
         return {
             'status': 'completed',
             'request_id': str(request_id),
-            'result_url': result_url
+            'result_url': result_url,
+            'b2_file_url': request_obj.b2_file_url
         }
         
     except ReplicateRequest.DoesNotExist:
@@ -56,6 +67,49 @@ def process_replicate_request(self, request_id):
             'status': 'failed',
             'error': str(e),
             'request_id': str(request_id)
+        }
+
+
+@shared_task
+def upload_to_b2(request_id, file_url=None):
+    """
+    Task to upload existing files to Backblaze B2
+    """
+    try:
+        request_obj = ReplicateRequest.objects.get(id=request_id)
+        
+        if not file_url:
+            file_url = request_obj.result_url
+            
+        if not file_url:
+            return {
+                'status': 'failed',
+                'error': 'No file URL provided'
+            }
+        
+        b2_storage = BackblazeB2Storage()
+        file_name = f"replicate_output_{request_id}.jpg"
+        
+        b2_url = b2_storage.upload_from_url(file_url, file_name)
+        
+        request_obj.b2_file_url = b2_url
+        request_obj.save()
+        
+        return {
+            'status': 'completed',
+            'request_id': str(request_id),
+            'b2_file_url': b2_url
+        }
+        
+    except ReplicateRequest.DoesNotExist:
+        return {
+            'status': 'failed',
+            'error': 'Request not found'
+        }
+    except Exception as e:
+        return {
+            'status': 'failed',
+            'error': str(e)
         }
 
 

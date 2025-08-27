@@ -23,6 +23,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
+# SECURITY WARNING: keep the secret key used in production secret!
+SECRET_KEY = os.getenv('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -42,7 +44,9 @@ INSTALLED_APPS = [
     'rest_framework',
     'django_celery_beat',
     'django_celery_results',
+    'django_filters',
     'replicate_api',
+    'ecommerce',
 ]
 
 MIDDLEWARE = [
@@ -81,8 +85,15 @@ WSGI_APPLICATION = 'replicate_backend.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': os.getenv('DB_NAME', 'neondb'),
+        'USER': os.getenv('DB_USER', 'neondb_owner'),
+        'PASSWORD': os.getenv('DB_PASSWORD'),
+        'HOST': os.getenv('DB_HOST', 'ep-winter-math-adm5mqhn-pooler.c-2.us-east-1.aws.neon.tech'),
+        'PORT': os.getenv('DB_PORT', '5432'),
+        'OPTIONS': {
+            'sslmode': 'require',
+        },
     }
 }
 
@@ -171,3 +182,12 @@ CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
 
 CELERY_RESULT_BACKEND = 'django-db'
 CELERY_RESULT_EXTENDED = True
+
+# Backblaze B2 Configuration
+B2_ENDPOINT = os.getenv('B2_ENDPOINT')
+B2_REGION = os.getenv('B2_REGION')
+B2_BUCKET = os.getenv('B2_BUCKET')
+B2_BUCKET_ID = os.getenv('B2_BUCKET_ID')
+B2_KEY_ID = os.getenv('B2_KEY_ID')
+B2_APP_KEY = os.getenv('B2_APP_KEY')
+B2_PUBLIC_URL = os.getenv('B2_PUBLIC_URL')
