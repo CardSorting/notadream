@@ -1,0 +1,1 @@
+web: python manage.py runserver_with_celery --host=0.0.0.0 --port=$PORT
