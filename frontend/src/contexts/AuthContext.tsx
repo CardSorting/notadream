@@ -65,11 +65,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     const initAuth = async () => {
-      const token = localStorage.getItem('authToken');
-      if (token) {
-        await refreshProfile();
+      try {
+        const token = localStorage.getItem('authToken');
+        if (token) {
+          await refreshProfile();
+        }
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
     };
 
     initAuth();
