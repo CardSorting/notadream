@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import axios from 'axios';
 import { authService, UserProfile } from '@/lib/api';
 
 interface User {
@@ -40,9 +41,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(response.data.user);
     } catch (error) {
       console.error('Failed to fetch user profile:', error);
-      setUser(null);
-      setProfile(null);
-      localStorage.removeItem('authToken');
+      if (axios.isAxiosError(error) && error.response?.status === 401) {
+        setUser(null);
+        setProfile(null);
+        localStorage.removeItem('authToken');
+      }
     }
   };
 
