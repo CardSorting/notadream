@@ -167,15 +167,17 @@ REST_FRAMEWORK = {
 }
 
 # Celery Configuration
-UPSTASH_REDIS_REST_URL = os.getenv('UPSTASH_REDIS_REST_URL')
-UPSTASH_REDIS_REST_TOKEN = os.getenv('UPSTASH_REDIS_REST_TOKEN')
+UPSTASH_REDIS_REST_URL = os.getenv('UPSTASH_REDIS_REST_URL', 'https://sharp-hen-59857.upstash.io')
+UPSTASH_REDIS_REST_TOKEN = os.getenv('UPSTASH_REDIS_REST_TOKEN', 'AunRAAIgcDG5nfJX4WRAAfXPZvOVkEzGOTxnX3YvmiVenbKaKeVFEg')
 
+# Use Upstash Redis for production
 if UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN:
-    # Use Upstash Redis with HTTP transport for serverless environments
-    CELERY_BROKER_URL = f"redis://:{UPSTASH_REDIS_REST_TOKEN}@{UPSTASH_REDIS_REST_URL.replace('https://', '').replace('http://', '')}:6379/0?ssl_cert_reqs=CERT_REQUIRED"
-    CELERY_RESULT_BACKEND = f"redis://:{UPSTASH_REDIS_REST_TOKEN}@{UPSTASH_REDIS_REST_URL.replace('https://', '').replace('http://', '')}:6379/0?ssl_cert_reqs=CERT_REQUIRED"
+    # Extract host from URL
+    redis_host = UPSTASH_REDIS_REST_URL.replace('https://', '').replace('http://', '')
+    CELERY_BROKER_URL = f"redis://:{UPSTASH_REDIS_REST_TOKEN}@{redis_host}:6379/0?ssl_cert_reqs=CERT_REQUIRED"
+    CELERY_RESULT_BACKEND = f"redis://:{UPSTASH_REDIS_REST_TOKEN}@{redis_host}:6379/0?ssl_cert_reqs=CERT_REQUIRED"
 else:
-    # Fallback to local Redis
+    # Fallback to local Redis for development
     CELERY_BROKER_URL = os.getenv('REDIS_URL', 'redis://localhost:6379/0')
     CELERY_RESULT_BACKEND = os.getenv('REDIS_URL', 'redis://localhost:6379/0')
 
