@@ -73,11 +73,7 @@ const MockupCategoriesView: React.FC<MockupCategoriesViewProps> = ({
         <div className="max-w-7xl mx-auto px-4 py-8">
           <div className="text-center">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Mockup Studio</h1>
-            <p className="text-gray-600 mb-4">Create professional product mockups with our template library</p>
-            <div className="flex items-center justify-center space-x-1 text-sm">
-              <span className="text-gray-500">Credits:</span>
-              <span className="font-medium text-yellow-600">{userBalance}</span>
-            </div>
+            <p className="text-gray-600">Create professional product mockups with our template library</p>
           </div>
         </div>
       </div>
@@ -240,11 +236,6 @@ const MockupCategoriesView: React.FC<MockupCategoriesViewProps> = ({
                 </div>
                 <div className="w-px h-8 bg-gray-300"></div>
                 <div>
-                  <div className="text-2xl font-bold text-gray-900">{userBalance}</div>
-                  <div className="text-xs text-gray-500">Your Credits</div>
-                </div>
-                <div className="w-px h-8 bg-gray-300"></div>
-                <div>
                   <div className="text-2xl font-bold text-gray-900">2</div>
                   <div className="text-xs text-gray-500">Categories</div>
                 </div>
@@ -280,11 +271,6 @@ const MockupCategoriesView: React.FC<MockupCategoriesViewProps> = ({
                 <div>
                   <div className="h-8 bg-gray-200 rounded w-12 mb-1"></div>
                   <div className="h-3 bg-gray-200 rounded w-20"></div>
-                </div>
-                <div className="w-px h-8 bg-gray-300"></div>
-                <div>
-                  <div className="h-8 bg-gray-200 rounded w-12 mb-1"></div>
-                  <div className="h-3 bg-gray-200 rounded w-16"></div>
                 </div>
                 <div className="w-px h-8 bg-gray-300"></div>
                 <div>
