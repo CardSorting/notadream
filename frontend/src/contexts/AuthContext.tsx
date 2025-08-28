@@ -33,19 +33,36 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isInitialized, setIsInitialized] = useState(false);
 
-  const refreshProfile = async () => {
+  const refreshProfile = async (retryCount = 0) => {
     try {
       const response = await authService.getCurrentUser();
       setProfile(response.data.profile);
       setUser(response.data.user);
+      return true;
     } catch (error) {
       console.error('Failed to fetch user profile:', error);
-      if (axios.isAxiosError(error) && error.response?.status === 401) {
-        setUser(null);
-        setProfile(null);
-        localStorage.removeItem('authToken');
+      
+      if (axios.isAxiosError(error)) {
+        if (error.response?.status === 401) {
+          // Only clear auth on confirmed 401 after initialization
+          if (isInitialized) {
+            setUser(null);
+            setProfile(null);
+            localStorage.removeItem('authToken');
+          }
+          return false;
+        }
+        
+        // Retry on network errors (but not during initial load to prevent loops)
+        if ((!error.response || error.code === 'NETWORK_ERROR') && retryCount < 2 && isInitialized) {
+          await new Promise(resolve => setTimeout(resolve, 1000 * (retryCount + 1)));
+          return refreshProfile(retryCount + 1);
+        }
       }
+      
+      return false;
     }
   };
 
@@ -71,9 +88,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       try {
         const token = localStorage.getItem('authToken');
         if (token) {
-          await refreshProfile();
+          const success = await refreshProfile();
+          // If refresh fails during init, clear the invalid token
+          if (!success) {
+            localStorage.removeItem('authToken');
+            setUser(null);
+            setProfile(null);
+          }
         }
+      } catch (error) {
+        console.error('Auth initialization error:', error);
+        localStorage.removeItem('authToken');
+        setUser(null);
+        setProfile(null);
       } finally {
+        setIsInitialized(true);
         setIsLoading(false);
       }
     };

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 
 const Navbar: React.FC = () => {
-  const { user, profile, logout } = useAuth();
+  const { user, profile, logout, isLoading } = useAuth();
 
   return (
     <nav className="relative bg-white shadow-sm border-b z-50">
@@ -38,7 +38,12 @@ const Navbar: React.FC = () => {
           </div>
           
           <div className="flex items-center space-x-4">
-            {user ? (
+            {isLoading ? (
+              <div className="flex items-center space-x-2">
+                <div className="w-4 h-4 border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin"></div>
+                <span className="text-sm text-gray-500">Loading...</span>
+              </div>
+            ) : user ? (
               <>
                 <div className="flex items-center space-x-2">
                   <span className="text-sm text-gray-600">
