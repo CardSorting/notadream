@@ -14,25 +14,13 @@ app = Celery('replicate_backend')
 # the configuration object to child processes.
 app.config_from_object('django.conf:settings', namespace='CELERY')
 
-# Register custom transport for Upstash Redis in production
+# Production Redis configuration
 if hasattr(settings, 'IS_PRODUCTION') and settings.IS_PRODUCTION:
-    try:
-        from kombu.utils import symbol_by_name
-        from kombu.transport import TRANSPORT_ALIASES
-        from .upstash_broker import UpstashRedisTransport
-        
-        # Register the custom transport for broker
-        TRANSPORT_ALIASES['upstash'] = 'replicate_backend.upstash_broker:UpstashRedisTransport'
-        
-        print("✅ Upstash Redis transport registered for message broker")
-        print("📊 Using Django database for result backend")
-        
-    except ImportError as e:
-        print(f"Warning: Could not import Upstash transport: {e}")
-        print("Falling back to standard Redis configuration")
-    except Exception as e:
-        print(f"Warning: Could not register Upstash transport: {e}")
-        print("Falling back to standard Redis configuration")
+    print("✅ Production mode: Using Redis Cloud with standard protocol")
+    print(f"📊 Broker URL: {app.conf.broker_url}")
+    print(f"📦 Result Backend: {app.conf.result_backend}")
+else:
+    print("🔧 Development mode: Using local Redis configuration")
 
 # Load task modules from all registered Django apps.
 app.autodiscover_tasks()

@@ -14,9 +14,8 @@ This Django application uses a custom Celery broker to work with Upstash Redis R
    - `DEBUG=False` - Disables debug mode
    - `ALLOWED_HOSTS` - Comma-separated list of allowed hosts
 
-2. **Upstash Redis:**
-   - `UPSTASH_REDIS_REST_URL` - Your Upstash Redis REST endpoint
-   - `UPSTASH_REDIS_REST_TOKEN` - Your Upstash Redis authentication token
+2. **Redis Cloud:**
+   - `REDIS_URL` - Your Redis Cloud connection URL (format: redis://default:password@host:port)
 
 3. **Database:**
    - `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`
@@ -72,7 +71,7 @@ gunicorn replicate_backend.wsgi:application --bind 0.0.0.0:8000
 python manage.py runserver 0.0.0.0:8000
 ```
 
-## How the Custom Broker Works
+## How Redis Integration Works
 
 ### Development Mode
 - Uses standard Redis protocol with local Redis server
@@ -80,9 +79,9 @@ python manage.py runserver 0.0.0.0:8000
 
 ### Production Mode
 - Automatically detects production environment via `DJANGO_ENV=production` or `DEBUG=False`
-- Uses custom `UpstashRedisBroker` class that communicates with Upstash via REST API
-- Implements message queuing using Redis lists
-- Handles task serialization/deserialization automatically
+- Uses Redis Cloud with standard Redis protocol
+- Full Redis command support (LPUSH, RPOP, etc.)
+- High availability and public internet access
 
 ### Key Features
 
@@ -90,19 +89,16 @@ python manage.py runserver 0.0.0.0:8000
    - Switches between local Redis and Upstash based on settings
    - No code changes needed for deployment
 
-2. **REST API Integration:**
-   - Uses Upstash's REST API instead of Redis protocol
-   - Handles authentication via Bearer token
-   - Implements proper error handling and timeouts
+2. **Standard Redis Protocol:**
+   - Uses native Redis commands (LPUSH, RPOP, SET, GET)
+   - Full compatibility with all Celery features
+   - No custom transport layer needed
 
-3. **Message Persistence:**
-   - Messages stored in Redis lists for reliability
-   - Supports task acknowledgment and basic error handling
-
-4. **Production Optimizations:**
-   - Configures worker prefetch multiplier
-   - Enables late task acknowledgment
-   - Sets appropriate timeouts and logging
+3. **Redis Cloud Benefits:**
+   - 30MB free tier (sufficient for task queuing)
+   - Public internet access from anywhere
+   - High availability and performance
+   - Full Redis command support
 
 ## Monitoring and Troubleshooting
 
@@ -125,24 +121,23 @@ python manage.py shell
 ### Common Issues
 
 1. **Connection Errors:**
-   - Verify `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`
-   - Check network connectivity to Upstash
+   - Verify `REDIS_URL` is correctly set in environment variables
+   - Check network connectivity to Redis Cloud
+   - Test connection: `redis-cli -u $REDIS_URL ping`
 
-2. **Permission Errors:**
-   - Upstash free tier has limited command permissions
-   - Required commands: `LPUSH`, `RPOP`, `LLEN`, `DEL` for message queuing
-   - Consider upgrading to a paid Upstash plan for full Redis command access
-   - Alternative: Use a different Redis provider with full access
-
-3. **Task Not Executing:**
-   - Ensure Celery worker is running
+2. **Task Not Executing:**
+   - Ensure Celery worker is running: `celery -A replicate_backend worker --loglevel=info`
    - Check worker logs for errors
    - Verify task registration with `inspect registered`
-   - If permission errors occur, the system falls back to database-only mode
 
-4. **Environment Detection:**
+3. **Environment Detection:**
    - Confirm `DJANGO_ENV=production` is set
    - Or ensure `DEBUG=False` in production
+
+4. **Redis Cloud Issues:**
+   - Check Redis Cloud dashboard for connection limits
+   - Monitor memory usage (30MB limit on free tier)
+   - Verify database is active and running
 
 ## Upstash Redis Configuration
 

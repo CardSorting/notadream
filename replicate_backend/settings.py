@@ -177,17 +177,19 @@ REST_FRAMEWORK = {
 IS_PRODUCTION = os.getenv('DJANGO_ENV') == 'production' or not DEBUG
 
 if IS_PRODUCTION:
-    # Production: Use Upstash Redis with custom broker
+    # Production: Use Fly.io Redis (standard Redis protocol)
+    REDIS_URL = os.getenv('REDIS_URL')
+    
+    if not REDIS_URL:
+        raise ValueError("REDIS_URL must be set in production")
+    
+    # Use Fly.io Redis for both broker and results (standard Redis protocol)
+    CELERY_BROKER_URL = REDIS_URL
+    CELERY_RESULT_BACKEND = REDIS_URL
+    
+    # Keep legacy Upstash REST credentials for reference (not used)
     UPSTASH_REDIS_REST_URL = os.getenv('UPSTASH_REDIS_REST_URL')
     UPSTASH_REDIS_REST_TOKEN = os.getenv('UPSTASH_REDIS_REST_TOKEN')
-    
-    if not UPSTASH_REDIS_REST_URL or not UPSTASH_REDIS_REST_TOKEN:
-        raise ValueError("UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN must be set in production")
-    
-    # Use custom Upstash broker for message queue
-    CELERY_BROKER_URL = 'upstash://'  # Custom scheme for our broker
-    # Use database for result backend in production (more reliable)
-    CELERY_RESULT_BACKEND = 'django-db'
     
 else:
     # Development: Use local Redis for both broker and results
