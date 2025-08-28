@@ -112,13 +112,27 @@ class ReplicateRequest(models.Model):
 
 
 class MockupTemplate(models.Model):
+    CATEGORIES = [
+        ('apparel', 'Apparel'),
+        ('accessories', 'Accessories'),
+    ]
+    
     TEMPLATE_TYPES = [
+        # Apparel
         ('tshirt_flat', 'T-Shirt Flat Lay'),
         ('tshirt_model_male', 'T-Shirt Male Model'),
         ('tshirt_model_female', 'T-Shirt Female Model'),
         ('hoodie_flat', 'Hoodie Flat Lay'),
         ('hoodie_model', 'Hoodie Model'),
         ('tank_top', 'Tank Top'),
+        # Accessories
+        ('phone_case', 'Phone Case'),
+        ('pinback_button', 'Pinback Button'),
+        ('notebook', 'Notebook'),
+        ('mug', 'Mug'),
+        ('square_fridge_magnet', 'Square Fridge Magnet'),
+        ('coaster', 'Coaster'),
+        ('tote_bag', 'Tote Bag'),
     ]
     
     COLORS = [
@@ -142,9 +156,10 @@ class MockupTemplate(models.Model):
     
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=100)
-    template_type = models.CharField(max_length=20, choices=TEMPLATE_TYPES)
-    color = models.CharField(max_length=20, choices=COLORS)
-    size = models.CharField(max_length=5, choices=SIZES, default='m')
+    category = models.CharField(max_length=20, choices=CATEGORIES, default='apparel')
+    template_type = models.CharField(max_length=30, choices=TEMPLATE_TYPES)
+    color = models.CharField(max_length=20, choices=COLORS, blank=True, null=True)
+    size = models.CharField(max_length=5, choices=SIZES, default='m', blank=True, null=True)
     description = models.TextField(blank=True)
     preview_image = models.URLField(blank=True, null=True)
     is_active = models.BooleanField(default=True)
@@ -153,7 +168,7 @@ class MockupTemplate(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        ordering = ['template_type', 'color', 'size']
+        ordering = ['category', 'template_type', 'color', 'size']
         unique_together = ['template_type', 'color', 'size']
 
     def __str__(self):
@@ -204,35 +219,60 @@ class MockupRequest(models.Model):
         return f"Mockup {self.id} - {self.template} - {self.status}"
 
     def generate_prompt(self):
-        base_prompt = (
-            "Transform this artwork into a realistic t-shirt design mockup. "
-            "Show the design printed on a high-quality cotton t-shirt, "
-            "either laid flat or worn by a model. Clean background, "
-            "professional apparel photography with good lighting."
-        )
+        # Determine if this is apparel or accessories
+        is_apparel = self.template.category == 'apparel'
+        
+        if is_apparel:
+            base_prompt = (
+                "Transform this artwork into a realistic apparel design mockup. "
+                "Show the design printed on high-quality fabric, "
+                "either laid flat or worn by a model. Clean background, "
+                "professional apparel photography with good lighting."
+            )
+        else:
+            base_prompt = (
+                "Transform this artwork into a realistic product mockup. "
+                "Show the design applied to the product with professional styling. "
+                "Clean background, professional product photography with good lighting."
+            )
         
         # Add template-specific details
         template_details = {
+            # Apparel
             'tshirt_flat': "Show the t-shirt laid flat on a clean surface with the design clearly visible.",
             'tshirt_model_male': "Show the t-shirt worn by a male model in a natural pose.",
             'tshirt_model_female': "Show the t-shirt worn by a female model in a natural pose.",
             'hoodie_flat': "Show the hoodie laid flat with the design on the front chest area.",
             'hoodie_model': "Show the hoodie worn by a model with the design clearly visible.",
             'tank_top': "Show the tank top with the design prominently displayed.",
+            # Accessories
+            'phone_case': "Show a phone case with the design printed on the back, displayed at an angle to show depth.",
+            'pinback_button': "Show a round pinback button with the design clearly visible, photographed from a slight angle.",
+            'notebook': "Show a notebook cover with the design on the front, displayed at an appealing angle.",
+            'mug': "Show a coffee mug with the design wrapped around it, photographed to show the design clearly.",
+            'square_fridge_magnet': "Show a square fridge magnet with the design, photographed flat with slight shadow for depth.",
+            'coaster': "Show a coaster with the design on top, photographed at a slight angle with good lighting.",
+            'tote_bag': "Show a tote bag with the design on the front, either laid flat or held by hands.",
         }
         
-        color_details = {
-            'white': "on a white t-shirt",
-            'black': "on a black t-shirt", 
-            'navy': "on a navy blue t-shirt",
-            'gray': "on a gray t-shirt",
-            'red': "on a red t-shirt",
-            'blue': "on a blue t-shirt",
-            'green': "on a green t-shirt",
-        }
+        # Color details for apparel (accessories may not need color specification)
+        if is_apparel and self.template.color:
+            color_details = {
+                'white': f"on a white {self.template.get_template_type_display().lower()}",
+                'black': f"on a black {self.template.get_template_type_display().lower()}", 
+                'navy': f"on a navy blue {self.template.get_template_type_display().lower()}",
+                'gray': f"on a gray {self.template.get_template_type_display().lower()}",
+                'red': f"on a red {self.template.get_template_type_display().lower()}",
+                'blue': f"on a blue {self.template.get_template_type_display().lower()}",
+                'green': f"on a green {self.template.get_template_type_display().lower()}",
+            }
+            color_spec = color_details.get(self.template.color, f"on a colored {self.template.get_template_type_display().lower()}")
+        else:
+            color_spec = ""
         
         prompt = f"{base_prompt} {template_details.get(self.template.template_type, '')} "
-        prompt += f"The t-shirt should be {color_details.get(self.template.color, 'colored')}. "
+        if color_spec:
+            prompt += f"The item should be {color_spec}. "
         
         if self.artwork_description:
             prompt += f"The artwork is: {self.artwork_description}. "

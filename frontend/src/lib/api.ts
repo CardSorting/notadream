@@ -74,9 +74,10 @@ export interface CreditTransaction {
 export interface MockupTemplate {
   id: string;
   name: string;
+  category: 'apparel' | 'accessories';
   template_type: string;
-  color: string;
-  size: string;
+  color?: string;
+  size?: string;
   description: string;
   preview_image?: string;
   is_active: boolean;

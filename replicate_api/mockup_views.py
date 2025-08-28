@@ -23,6 +23,10 @@ class MockupTemplateListView(generics.ListAPIView):
     def get_queryset(self):
         queryset = super().get_queryset()
         
+        category = self.request.query_params.get('category')
+        if category:
+            queryset = queryset.filter(category=category)
+        
         template_type = self.request.query_params.get('template_type')
         if template_type:
             queryset = queryset.filter(template_type=template_type)
@@ -233,6 +237,7 @@ class UserMockupGalleryView(generics.ListAPIView):
 def mockup_template_options(request):
     """Get available template options for filtering"""
     return Response({
+        'categories': [{'value': choice[0], 'label': choice[1]} for choice in MockupTemplate.CATEGORIES],
         'template_types': [{'value': choice[0], 'label': choice[1]} for choice in MockupTemplate.TEMPLATE_TYPES],
         'colors': [{'value': choice[0], 'label': choice[1]} for choice in MockupTemplate.COLORS],
         'sizes': [{'value': choice[0], 'label': choice[1]} for choice in MockupTemplate.SIZES],
