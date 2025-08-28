@@ -146,16 +146,29 @@ const MockupCategoriesView: React.FC<MockupCategoriesViewProps> = ({
 
         {/* Loading State */}
         {isLoading && (
-          <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
-            <p className="mt-2 text-gray-600">
-              {templates.length === 0 ? 'Loading...' : 'Loading templates...'}
-            </p>
+          <div className="text-center py-16">
+            <div className="relative">
+              <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-gray-200 border-t-orange-500"></div>
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="w-6 h-6 bg-orange-100 rounded-full animate-pulse"></div>
+              </div>
+            </div>
+            <div className="mt-6 space-y-2">
+              <p className="text-lg font-medium text-gray-900">
+                {templates.length === 0 ? 'Loading Mockup Studio' : 'Loading Templates'}
+              </p>
+              <p className="text-sm text-gray-500 max-w-sm mx-auto">
+                {templates.length === 0 
+                  ? 'Setting up your workspace...' 
+                  : 'Fetching the latest mockup templates for you...'
+                }
+              </p>
+            </div>
           </div>
         )}
 
         {/* Categories Section */}
-        {!isLoading && (
+        {!isLoading ? (
           <>
             <div className="mb-6">
               <h2 className="text-xl font-bold text-gray-900 mb-4">Browse Categories</h2>
@@ -238,6 +251,49 @@ const MockupCategoriesView: React.FC<MockupCategoriesViewProps> = ({
               </div>
             </div>
           </>
+        ) : (
+          /* Skeleton Loading State */
+          <div className="animate-pulse">
+            <div className="mb-6">
+              <div className="h-6 bg-gray-200 rounded w-48 mb-4"></div>
+              <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+                {/* Skeleton Category Cards */}
+                {[1, 2].map((item) => (
+                  <div key={item} className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                    <div className="aspect-[4/3] bg-gray-200"></div>
+                    <div className="p-4">
+                      <div className="h-5 bg-gray-200 rounded w-20 mb-2"></div>
+                      <div className="h-4 bg-gray-200 rounded w-full mb-3"></div>
+                      <div className="flex items-center justify-between">
+                        <div className="h-3 bg-gray-200 rounded w-24"></div>
+                        <div className="h-3 bg-gray-200 rounded w-32"></div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Skeleton Stats */}
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 max-w-4xl mx-auto">
+              <div className="flex items-center justify-center space-x-8 text-center">
+                <div>
+                  <div className="h-8 bg-gray-200 rounded w-12 mb-1"></div>
+                  <div className="h-3 bg-gray-200 rounded w-20"></div>
+                </div>
+                <div className="w-px h-8 bg-gray-300"></div>
+                <div>
+                  <div className="h-8 bg-gray-200 rounded w-12 mb-1"></div>
+                  <div className="h-3 bg-gray-200 rounded w-16"></div>
+                </div>
+                <div className="w-px h-8 bg-gray-300"></div>
+                <div>
+                  <div className="h-8 bg-gray-200 rounded w-8 mb-1"></div>
+                  <div className="h-3 bg-gray-200 rounded w-16"></div>
+                </div>
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </div>
