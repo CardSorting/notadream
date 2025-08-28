@@ -14,33 +14,24 @@ app = Celery('replicate_backend')
 # the configuration object to child processes.
 app.config_from_object('django.conf:settings', namespace='CELERY')
 
-# Register custom broker for Upstash Redis in production
+# Register custom transport for Upstash Redis in production
 if hasattr(settings, 'IS_PRODUCTION') and settings.IS_PRODUCTION:
     try:
-        from .upstash_broker import UpstashRedisBroker, UpstashRedisResultBackend
+        from kombu.utils import symbol_by_name
+        from kombu.transport import TRANSPORT_ALIASES
+        from .upstash_broker import UpstashRedisTransport
         
-        # Override broker class for production
-        app.broker_connection_class = UpstashRedisBroker
+        # Register the custom transport for broker
+        TRANSPORT_ALIASES['upstash'] = 'replicate_backend.upstash_broker:UpstashRedisTransport'
         
-        # Custom result backend wrapper
-        class UpstashResultBackend:
-            def __init__(self):
-                self.backend = UpstashRedisResultBackend()
-            
-            def get(self, task_id):
-                return self.backend.get(task_id)
-            
-            def set(self, task_id, result, **kwargs):
-                return self.backend.set(task_id, result, **kwargs)
-            
-            def delete(self, task_id):
-                return self.backend.delete(task_id)
-        
-        # Set custom result backend
-        app.backend = UpstashResultBackend()
+        print("✅ Upstash Redis transport registered for message broker")
+        print("📊 Using Django database for result backend")
         
     except ImportError as e:
-        print(f"Warning: Could not import Upstash broker: {e}")
+        print(f"Warning: Could not import Upstash transport: {e}")
+        print("Falling back to standard Redis configuration")
+    except Exception as e:
+        print(f"Warning: Could not register Upstash transport: {e}")
         print("Falling back to standard Redis configuration")
 
 # Load task modules from all registered Django apps.

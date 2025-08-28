@@ -184,12 +184,13 @@ if IS_PRODUCTION:
     if not UPSTASH_REDIS_REST_URL or not UPSTASH_REDIS_REST_TOKEN:
         raise ValueError("UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN must be set in production")
     
-    # Use custom Upstash broker
+    # Use custom Upstash broker for message queue
     CELERY_BROKER_URL = 'upstash://'  # Custom scheme for our broker
-    CELERY_RESULT_BACKEND = 'cache+upstash://'  # Custom result backend
+    # Use database for result backend in production (more reliable)
+    CELERY_RESULT_BACKEND = 'django-db'
     
 else:
-    # Development: Use local Redis
+    # Development: Use local Redis for both broker and results
     CELERY_BROKER_URL = os.getenv('REDIS_URL', 'redis://localhost:6379/0')
     CELERY_RESULT_BACKEND = os.getenv('REDIS_URL', 'redis://localhost:6379/0')
 

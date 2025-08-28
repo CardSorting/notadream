@@ -128,14 +128,41 @@ python manage.py shell
    - Verify `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`
    - Check network connectivity to Upstash
 
-2. **Task Not Executing:**
+2. **Permission Errors:**
+   - Upstash free tier has limited command permissions
+   - Required commands: `LPUSH`, `RPOP`, `LLEN`, `DEL` for message queuing
+   - Consider upgrading to a paid Upstash plan for full Redis command access
+   - Alternative: Use a different Redis provider with full access
+
+3. **Task Not Executing:**
    - Ensure Celery worker is running
    - Check worker logs for errors
    - Verify task registration with `inspect registered`
+   - If permission errors occur, the system falls back to database-only mode
 
-3. **Environment Detection:**
+4. **Environment Detection:**
    - Confirm `DJANGO_ENV=production` is set
    - Or ensure `DEBUG=False` in production
+
+## Upstash Redis Configuration
+
+### Free Tier Limitations
+Upstash Redis free tier has restricted command permissions. If you encounter permission errors:
+
+1. **Upgrade Options:**
+   - Upgrade to Upstash Pro plan for full Redis command access
+   - Use a different Redis provider (e.g., Redis Cloud, AWS ElastiCache)
+
+2. **Alternative Configuration:**
+   - For testing: Set `DJANGO_ENV=development` to use local Redis
+   - Use database-only mode for task results (already configured)
+
+3. **Checking Permissions:**
+   ```bash
+   # Test your Upstash permissions
+   curl -X POST "$UPSTASH_REDIS_REST_URL/ping" \
+        -H "Authorization: Bearer $UPSTASH_REDIS_REST_TOKEN"
+   ```
 
 ## Performance Considerations
 
