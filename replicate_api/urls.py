@@ -40,4 +40,9 @@ urlpatterns = [
     path('mockup/gallery/user/', mockup_views.UserMockupGalleryView.as_view(), name='user-mockup-gallery'),
     path('mockup/gallery/<uuid:mockup_id>/like/', mockup_views.like_mockup, name='like-mockup'),
     path('mockup/gallery/<uuid:mockup_id>/view/', mockup_views.view_mockup, name='view-mockup'),
+    
+    # Category-based mockup filtering
+    path('mockup/categories/', mockup_views.mockup_categories_overview, name='mockup-categories-overview'),
+    path('mockup/categories/<slug:parent_category_slug>/', mockup_views.mockups_by_parent_category, name='mockups-by-parent-category'),
+    path('mockup/subcategories/<slug:subcategory_slug>/', mockup_views.mockups_by_subcategory, name='mockups-by-subcategory'),
 ]

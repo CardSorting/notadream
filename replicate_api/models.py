@@ -157,6 +157,7 @@ class MockupTemplate(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=100)
     category = models.CharField(max_length=20, choices=CATEGORIES, default='apparel')
+    product_category = models.ForeignKey('ecommerce.Category', on_delete=models.SET_NULL, null=True, blank=True, related_name='mockup_templates')
     template_type = models.CharField(max_length=30, choices=TEMPLATE_TYPES)
     color = models.CharField(max_length=20, choices=COLORS, blank=True, null=True)
     size = models.CharField(max_length=5, choices=SIZES, default='m', blank=True, null=True)

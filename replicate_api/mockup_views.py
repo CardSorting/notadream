@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.db import models, transaction
 
 from .models import MockupTemplate, MockupRequest, MockupGallery, ReplicateRequest, UserProfile, CreditTransaction
+from ecommerce.models import Category
 from .serializers import (
     MockupTemplateSerializer, MockupRequestSerializer, MockupRequestCreateSerializer, 
     MockupGallerySerializer, MockupGalleryPublicSerializer, BulkMockupRequestSerializer
@@ -313,3 +314,144 @@ def update_mockup_status(request):
     
     except MockupRequest.DoesNotExist:
         return Response({'error': 'Mockup request not found'}, status=status.HTTP_404_NOT_FOUND)
+
+
+@api_view(['GET'])
+def mockups_by_parent_category(request, parent_category_slug):
+    """Get mockup templates filtered by parent category"""
+    try:
+        parent_category = Category.objects.get(slug=parent_category_slug, parent__isnull=True)
+        
+        # Get all subcategories of the parent category
+        subcategory_ids = parent_category.subcategories.values_list('id', flat=True)
+        
+        # Get mockup templates linked to any of these subcategories
+        templates = MockupTemplate.objects.filter(
+            product_category_id__in=subcategory_ids,
+            is_active=True
+        ).order_by('template_type', 'color', 'size')
+        
+        # Apply additional filters
+        template_type = request.query_params.get('template_type')
+        if template_type:
+            templates = templates.filter(template_type=template_type)
+        
+        color = request.query_params.get('color')
+        if color:
+            templates = templates.filter(color=color)
+        
+        size = request.query_params.get('size')
+        if size:
+            templates = templates.filter(size=size)
+        
+        max_cost = request.query_params.get('max_cost')
+        if max_cost:
+            templates = templates.filter(credit_cost__lte=max_cost)
+        
+        serializer = MockupTemplateSerializer(templates, many=True)
+        return Response({
+            'parent_category': {
+                'id': parent_category.id,
+                'name': parent_category.name,
+                'slug': parent_category.slug,
+                'description': parent_category.description
+            },
+            'subcategories': [
+                {
+                    'id': sub.id,
+                    'name': sub.name,
+                    'slug': sub.slug,
+                    'template_count': MockupTemplate.objects.filter(product_category=sub, is_active=True).count()
+                } for sub in parent_category.subcategories.all()
+            ],
+            'templates': serializer.data,
+            'total_count': len(serializer.data)
+        })
+        
+    except Category.DoesNotExist:
+        return Response({'error': 'Parent category not found'}, status=status.HTTP_404_NOT_FOUND)
+
+
+@api_view(['GET'])
+def mockups_by_subcategory(request, subcategory_slug):
+    """Get mockup templates filtered by subcategory"""
+    try:
+        subcategory = Category.objects.get(slug=subcategory_slug, parent__isnull=False)
+        
+        templates = MockupTemplate.objects.filter(
+            product_category=subcategory,
+            is_active=True
+        ).order_by('template_type', 'color', 'size')
+        
+        # Apply additional filters
+        template_type = request.query_params.get('template_type')
+        if template_type:
+            templates = templates.filter(template_type=template_type)
+        
+        color = request.query_params.get('color')
+        if color:
+            templates = templates.filter(color=color)
+        
+        size = request.query_params.get('size')
+        if size:
+            templates = templates.filter(size=size)
+        
+        max_cost = request.query_params.get('max_cost')
+        if max_cost:
+            templates = templates.filter(credit_cost__lte=max_cost)
+        
+        serializer = MockupTemplateSerializer(templates, many=True)
+        return Response({
+            'subcategory': {
+                'id': subcategory.id,
+                'name': subcategory.name,
+                'slug': subcategory.slug,
+                'description': subcategory.description,
+                'parent': {
+                    'id': subcategory.parent.id,
+                    'name': subcategory.parent.name,
+                    'slug': subcategory.parent.slug
+                } if subcategory.parent else None
+            },
+            'templates': serializer.data,
+            'total_count': len(serializer.data)
+        })
+        
+    except Category.DoesNotExist:
+        return Response({'error': 'Subcategory not found'}, status=status.HTTP_404_NOT_FOUND)
+
+
+@api_view(['GET'])
+def mockup_categories_overview(request):
+    """Get an overview of all parent categories with mockup template counts"""
+    parent_categories = Category.objects.filter(parent__isnull=True, is_active=True)
+    
+    overview = []
+    for parent in parent_categories:
+        subcategories_data = []
+        for sub in parent.subcategories.filter(is_active=True):
+            template_count = MockupTemplate.objects.filter(product_category=sub, is_active=True).count()
+            if template_count > 0:  # Only include subcategories that have templates
+                subcategories_data.append({
+                    'id': sub.id,
+                    'name': sub.name,
+                    'slug': sub.slug,
+                    'description': sub.description,
+                    'template_count': template_count
+                })
+        
+        if subcategories_data:  # Only include parent categories that have subcategories with templates
+            total_templates = sum(sub['template_count'] for sub in subcategories_data)
+            overview.append({
+                'id': parent.id,
+                'name': parent.name,
+                'slug': parent.slug,
+                'description': parent.description,
+                'subcategories': subcategories_data,
+                'total_templates': total_templates
+            })
+    
+    return Response({
+        'categories': overview,
+        'total_categories': len(overview)
+    })
