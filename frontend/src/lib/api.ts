@@ -70,16 +70,64 @@ export interface CreditTransaction {
 export interface MockupTemplate {
   id: string;
   name: string;
-  category: 'apparel' | 'accessories';
+  category: 'apparel' | 'accessories' | 'print';
   template_type: string;
+  template_type_display: string;
   color?: string;
+  color_display?: string;
   size?: string;
+  size_display?: string;
   description: string;
   preview_image?: string;
   is_active: boolean;
-  credit_cost: number;
+  credit_cost: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface CategoryOverview {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  subcategories: SubcategoryInfo[];
+  total_templates: number;
+}
+
+export interface SubcategoryInfo {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  template_count: number;
+}
+
+export interface CategoryTemplatesResponse {
+  parent_category: {
+    id: number;
+    name: string;
+    slug: string;
+    description: string;
+  };
+  subcategories: SubcategoryInfo[];
+  templates: MockupTemplate[];
+  total_count: number;
+}
+
+export interface SubcategoryTemplatesResponse {
+  subcategory: {
+    id: number;
+    name: string;
+    slug: string;
+    description: string;
+    parent: {
+      id: number;
+      name: string;
+      slug: string;
+    };
+  };
+  templates: MockupTemplate[];
+  total_count: number;
 }
 
 export interface MockupRequest {
@@ -159,6 +207,41 @@ export const apiService = {
   getMockupTemplates: () => api.get<MockupTemplate[]>('/mockup/templates/'),
   getMockupTemplate: (id: string) => api.get<MockupTemplate>(`/mockup/templates/${id}/`),
   getMockupTemplateOptions: () => api.get('/mockup/templates/options/'),
+
+  // Category-based Mockup Templates
+  getCategoryOverview: () => api.get<{categories: CategoryOverview[], total_categories: number}>('/mockup/categories/'),
+  getTemplatesByParentCategory: (slug: string, filters?: {
+    template_type?: string;
+    color?: string;
+    size?: string;
+    max_cost?: string;
+  }) => {
+    const params = new URLSearchParams();
+    if (filters?.template_type) params.append('template_type', filters.template_type);
+    if (filters?.color) params.append('color', filters.color);
+    if (filters?.size) params.append('size', filters.size);
+    if (filters?.max_cost) params.append('max_cost', filters.max_cost);
+    
+    const queryString = params.toString();
+    const url = `/mockup/categories/${slug}/${queryString ? `?${queryString}` : ''}`;
+    return api.get<CategoryTemplatesResponse>(url);
+  },
+  getTemplatesBySubcategory: (slug: string, filters?: {
+    template_type?: string;
+    color?: string;
+    size?: string;
+    max_cost?: string;
+  }) => {
+    const params = new URLSearchParams();
+    if (filters?.template_type) params.append('template_type', filters.template_type);
+    if (filters?.color) params.append('color', filters.color);
+    if (filters?.size) params.append('size', filters.size);
+    if (filters?.max_cost) params.append('max_cost', filters.max_cost);
+    
+    const queryString = params.toString();
+    const url = `/mockup/subcategories/${slug}/${queryString ? `?${queryString}` : ''}`;
+    return api.get<SubcategoryTemplatesResponse>(url);
+  },
 
   // Mockup Requests
   getMockupRequests: () => api.get<MockupRequest[]>('/mockup/requests/'),

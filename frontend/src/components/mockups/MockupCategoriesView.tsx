@@ -2,43 +2,28 @@
 
 import React from 'react';
 import Navbar from '@/components/Navbar';
-
-interface MockupTemplate {
-  id: string;
-  name: string;
-  category: 'apparel' | 'accessories';
-  template_type: string;
-  color?: string;
-  size?: string;
-  credit_cost: number;
-  preview_image?: string;
-  description: string;
-}
+import { CategoryOverview, MockupTemplate } from '@/lib/api';
 
 interface MockupCategoriesViewProps {
   isAuthenticated: boolean;
   isLoading: boolean;
-  templates: MockupTemplate[];
+  categories: CategoryOverview[];
   searchQuery: string;
   searchResults: MockupTemplate[];
   showSearchResults: boolean;
-  apparelCount: number;
-  accessoriesCount: number;
   userBalance: number;
   onSearchInputChange: (value: string) => void;
   onTemplateClick: (template: MockupTemplate) => void;
-  onCategoryClick: (category: 'apparel' | 'accessories') => void;
+  onCategoryClick: (categorySlug: string) => void;
 }
 
 const MockupCategoriesView: React.FC<MockupCategoriesViewProps> = ({
   isAuthenticated,
   isLoading,
-  templates,
+  categories,
   searchQuery,
   searchResults,
   showSearchResults,
-  apparelCount,
-  accessoriesCount,
   userBalance,
   onSearchInputChange,
   onTemplateClick,
@@ -177,7 +162,7 @@ const MockupCategoriesView: React.FC<MockupCategoriesViewProps> = ({
                                 <span className="px-3 py-1.5 bg-slate-100 text-slate-700 text-sm rounded-full capitalize font-medium group-hover:bg-slate-200 transition-colors">
                                   {template.category}
                                 </span>
-                                <span className="text-sm text-slate-500 font-medium">{template.template_type.replace('_', ' ')}</span>
+                                <span className="text-sm text-slate-500 font-medium">{template.template_type_display}</span>
                                 <div className="flex items-center gap-1">
                                   <div className="w-1.5 h-1.5 bg-orange-400 rounded-full"></div>
                                   <span className="text-sm font-semibold text-orange-600">{template.credit_cost} credits</span>
@@ -219,10 +204,10 @@ const MockupCategoriesView: React.FC<MockupCategoriesViewProps> = ({
             </div>
             <div className="space-y-4 max-w-lg mx-auto">
               <h3 className="text-3xl font-bold text-slate-900 tracking-tight">
-                {templates.length === 0 ? 'Setting Up Your Studio' : 'Loading Templates'}
+                {categories.length === 0 ? 'Setting Up Your Studio' : 'Loading Templates'}
               </h3>
               <p className="text-lg text-slate-600 font-light leading-relaxed">
-                {templates.length === 0 
+                {categories.length === 0 
                   ? 'Preparing your creative workspace with professionally curated templates...' 
                   : 'Fetching the newest mockup templates for your next project...'
                 }
@@ -246,100 +231,81 @@ const MockupCategoriesView: React.FC<MockupCategoriesViewProps> = ({
               </div>
             </div>
             
-            <div className="grid md:grid-cols-2 gap-10 max-w-5xl mx-auto mb-16">
-              {/* Apparel Category Card */}
-              <div 
-                onClick={() => onCategoryClick('apparel')}
-                className="group cursor-pointer"
-              >
-                <div className="relative bg-white border border-slate-200/60 rounded-3xl overflow-hidden hover:border-orange-300/80 transition-all duration-500 transform hover:-translate-y-2 shadow-lg shadow-slate-900/10 hover:shadow-2xl hover:shadow-slate-900/20">
-                  <div className="absolute inset-0 bg-gradient-to-br from-white/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none z-10"></div>
-                  <div className="aspect-[5/3] bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 flex items-center justify-center relative overflow-hidden">
-                    <div className="absolute inset-0 bg-gradient-to-br from-blue-100/50 to-purple-100/50 opacity-60"></div>
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,_rgba(255,255,255,0.3)_0%,_transparent_50%)]"></div>
-                    <div className="relative text-8xl group-hover:scale-110 transition-transform duration-700 drop-shadow-lg z-20">
-                      👕
-                    </div>
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/10 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10" />
-                    <div className="absolute top-4 right-4 px-3 py-1.5 bg-white/95 backdrop-blur-md rounded-full text-sm font-semibold text-slate-700 opacity-0 group-hover:opacity-100 transition-all duration-300 shadow-lg shadow-slate-900/20 z-30">
-                      {apparelCount} templates
-                    </div>
-                  </div>
-                  <div className="p-8 lg:p-10">
-                    <div className="flex items-center justify-between mb-5">
-                      <h3 className="text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">Apparel</h3>
-                      <div className="p-3 rounded-2xl bg-slate-100 group-hover:bg-orange-100 transition-all duration-300">
-                        <svg className="w-6 h-6 text-slate-600 group-hover:text-orange-600 group-hover:translate-x-1 transition-all duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                        </svg>
-                      </div>
-                    </div>
-                    <p className="text-slate-600 mb-8 leading-relaxed font-light text-lg">T-shirts, hoodies, tank tops and premium clothing mockups for your brand designs</p>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-2">
-                          <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                          <span className="text-xl font-bold text-slate-900">{apparelCount}</span>
-                        </div>
-                        <span className="text-slate-500 font-medium">templates</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-orange-600 font-semibold group-hover:text-orange-700 transition-colors">
-                        <span>Explore Collection</span>
-                        <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                        </svg>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-10 max-w-7xl mx-auto mb-16">
+              {categories.map((category, index) => {
+                // Define category-specific styling
+                const categoryStyles = {
+                  'apparel': {
+                    gradient: 'from-blue-50 via-indigo-50 to-purple-50',
+                    bgOverlay: 'from-blue-100/50 to-purple-100/50',
+                    emoji: '👕',
+                    dotColor: 'bg-blue-500'
+                  },
+                  'accessories': {
+                    gradient: 'from-purple-50 via-pink-50 to-rose-50',
+                    bgOverlay: 'from-purple-100/50 to-rose-100/50',
+                    emoji: '🎒',
+                    dotColor: 'bg-purple-500'
+                  },
+                  'print': {
+                    gradient: 'from-green-50 via-emerald-50 to-teal-50',
+                    bgOverlay: 'from-green-100/50 to-teal-100/50',
+                    emoji: '🎨',
+                    dotColor: 'bg-green-500'
+                  }
+                };
 
-              {/* Accessories Category Card */}
-              <div 
-                onClick={() => onCategoryClick('accessories')}
-                className="group cursor-pointer"
-              >
-                <div className="relative bg-white border border-slate-200/60 rounded-3xl overflow-hidden hover:border-orange-300/80 transition-all duration-500 transform hover:-translate-y-2 shadow-lg shadow-slate-900/10 hover:shadow-2xl hover:shadow-slate-900/20">
-                  <div className="absolute inset-0 bg-gradient-to-br from-white/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none z-10"></div>
-                  <div className="aspect-[5/3] bg-gradient-to-br from-purple-50 via-pink-50 to-rose-50 flex items-center justify-center relative overflow-hidden">
-                    <div className="absolute inset-0 bg-gradient-to-br from-purple-100/50 to-rose-100/50 opacity-60"></div>
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_30%,_rgba(255,255,255,0.3)_0%,_transparent_50%)]"></div>
-                    <div className="relative text-8xl group-hover:scale-110 transition-transform duration-700 drop-shadow-lg z-20">
-                      🎒
-                    </div>
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/10 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10" />
-                    <div className="absolute top-4 right-4 px-3 py-1.5 bg-white/95 backdrop-blur-md rounded-full text-sm font-semibold text-slate-700 opacity-0 group-hover:opacity-100 transition-all duration-300 shadow-lg shadow-slate-900/20 z-30">
-                      {accessoriesCount} templates
-                    </div>
-                  </div>
-                  <div className="p-8 lg:p-10">
-                    <div className="flex items-center justify-between mb-5">
-                      <h3 className="text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">Accessories</h3>
-                      <div className="p-3 rounded-2xl bg-slate-100 group-hover:bg-orange-100 transition-all duration-300">
-                        <svg className="w-6 h-6 text-slate-600 group-hover:text-orange-600 group-hover:translate-x-1 transition-all duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                        </svg>
-                      </div>
-                    </div>
-                    <p className="text-slate-600 mb-8 leading-relaxed font-light text-lg">Bags, phone cases, mugs and premium accessory mockups for your brand identity</p>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-2">
-                          <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
-                          <span className="text-xl font-bold text-slate-900">{accessoriesCount}</span>
+                const style = categoryStyles[category.slug as keyof typeof categoryStyles] || categoryStyles['accessories'];
+
+                return (
+                  <div 
+                    key={category.id}
+                    onClick={() => onCategoryClick(category.slug)}
+                    className="group cursor-pointer"
+                  >
+                    <div className="relative bg-white border border-slate-200/60 rounded-3xl overflow-hidden hover:border-orange-300/80 transition-all duration-500 transform hover:-translate-y-2 shadow-lg shadow-slate-900/10 hover:shadow-2xl hover:shadow-slate-900/20">
+                      <div className="absolute inset-0 bg-gradient-to-br from-white/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none z-10"></div>
+                      <div className={`aspect-[5/3] bg-gradient-to-br ${style.gradient} flex items-center justify-center relative overflow-hidden`}>
+                        <div className={`absolute inset-0 bg-gradient-to-br ${style.bgOverlay} opacity-60`}></div>
+                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,_rgba(255,255,255,0.3)_0%,_transparent_50%)]"></div>
+                        <div className="relative text-8xl group-hover:scale-110 transition-transform duration-700 drop-shadow-lg z-20">
+                          {style.emoji}
                         </div>
-                        <span className="text-slate-500 font-medium">templates</span>
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/10 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10" />
+                        <div className="absolute top-4 right-4 px-3 py-1.5 bg-white/95 backdrop-blur-md rounded-full text-sm font-semibold text-slate-700 opacity-0 group-hover:opacity-100 transition-all duration-300 shadow-lg shadow-slate-900/20 z-30">
+                          {category.total_templates} templates
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2 text-orange-600 font-semibold group-hover:text-orange-700 transition-colors">
-                        <span>Explore Collection</span>
-                        <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                        </svg>
+                      <div className="p-8 lg:p-10">
+                        <div className="flex items-center justify-between mb-5">
+                          <h3 className="text-2xl lg:text-3xl font-bold text-slate-900 tracking-tight">{category.name}</h3>
+                          <div className="p-3 rounded-2xl bg-slate-100 group-hover:bg-orange-100 transition-all duration-300">
+                            <svg className="w-6 h-6 text-slate-600 group-hover:text-orange-600 group-hover:translate-x-1 transition-all duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                            </svg>
+                          </div>
+                        </div>
+                        <p className="text-slate-600 mb-8 leading-relaxed font-light text-lg">{category.description}</p>
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-2">
+                              <div className={`w-2 h-2 ${style.dotColor} rounded-full`}></div>
+                              <span className="text-xl font-bold text-slate-900">{category.total_templates}</span>
+                            </div>
+                            <span className="text-slate-500 font-medium">templates</span>
+                          </div>
+                          <div className="flex items-center gap-2 text-orange-600 font-semibold group-hover:text-orange-700 transition-colors">
+                            <span>Explore Collection</span>
+                            <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                            </svg>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              </div>
+                );
+              })}
             </div>
 
             {/* Stats Overview */}
@@ -349,14 +315,14 @@ const MockupCategoriesView: React.FC<MockupCategoriesViewProps> = ({
               <div className="relative flex items-center justify-center divide-x divide-slate-200/80">
                 <div className="px-10 text-center">
                   <div className="text-4xl lg:text-5xl font-black text-slate-900 mb-3 bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent drop-shadow-sm">
-                    {templates.length}
+                    {categories.reduce((total, category) => total + category.total_templates, 0)}
                   </div>
                   <div className="text-slate-600 font-medium text-lg">Premium Templates</div>
                   <div className="w-12 h-0.5 bg-gradient-to-r from-orange-400 to-pink-400 mx-auto mt-2 rounded-full shadow-sm"></div>
                 </div>
                 <div className="px-10 text-center">
                   <div className="text-4xl lg:text-5xl font-black text-slate-900 mb-3 bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent drop-shadow-sm">
-                    2
+                    {categories.length}
                   </div>
                   <div className="text-slate-600 font-medium text-lg">Curated Collections</div>
                   <div className="w-12 h-0.5 bg-gradient-to-r from-blue-400 to-purple-400 mx-auto mt-2 rounded-full shadow-sm"></div>
@@ -372,8 +338,8 @@ const MockupCategoriesView: React.FC<MockupCategoriesViewProps> = ({
               <div className="h-6 bg-slate-100 rounded-xl w-96 mx-auto"></div>
             </div>
             
-            <div className="grid md:grid-cols-2 gap-10 max-w-5xl mx-auto mb-16">
-              {[1, 2].map((item) => (
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-10 max-w-7xl mx-auto mb-16">
+              {[1, 2, 3].map((item) => (
                 <div key={item} className="bg-white border border-slate-200 rounded-3xl overflow-hidden">
                   <div className="aspect-[5/3] bg-gradient-to-br from-slate-100 to-slate-200"></div>
                   <div className="p-8 lg:p-10">

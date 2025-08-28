@@ -2,57 +2,57 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { apiService } from '@/lib/api';
+import { apiService, CategoryOverview, MockupTemplate } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import MockupCategoriesView from './MockupCategoriesView';
-
-interface MockupTemplate {
-  id: string;
-  name: string;
-  category: 'apparel' | 'accessories';
-  template_type: string;
-  color?: string;
-  size?: string;
-  credit_cost: number;
-  preview_image?: string;
-  description: string;
-}
 
 const MockupCategoriesContainer: React.FC = () => {
   const { user, profile, isLoading: authLoading } = useAuth();
   const router = useRouter();
-  const [templates, setTemplates] = useState<MockupTemplate[]>([]);
+  const [categories, setCategories] = useState<CategoryOverview[]>([]);
+  const [allTemplates, setAllTemplates] = useState<MockupTemplate[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<MockupTemplate[]>([]);
   const [showSearchResults, setShowSearchResults] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Load all templates to get category counts
+  // Load categories and all templates
   useEffect(() => {
-    const loadTemplates = async () => {
+    const loadCategoriesAndTemplates = async () => {
       try {
         setIsLoading(true);
-        const response = await apiService.getMockupTemplates();
-        const allTemplates = Array.isArray(response.data) 
-          ? response.data 
-          : (response.data as any).results || [];
-        setTemplates(allTemplates);
+        
+        // Load categories overview
+        const categoriesResponse = await apiService.getCategoryOverview();
+        const categoriesData = categoriesResponse.data.categories;
+        setCategories(categoriesData);
+
+        // Load all templates from all categories for search
+        const allTemplatesPromises = categoriesData.map(category => 
+          apiService.getTemplatesByParentCategory(category.slug)
+        );
+        
+        const templateResponses = await Promise.all(allTemplatesPromises);
+        const combinedTemplates = templateResponses.flatMap(response => response.data.templates);
+        setAllTemplates(combinedTemplates);
+        
       } catch (err) {
-        console.error('Failed to load templates:', err);
+        console.error('Failed to load categories and templates:', err);
       } finally {
         setIsLoading(false);
       }
     };
     
-    loadTemplates();
+    loadCategoriesAndTemplates();
   }, []);
 
   // Search functionality
   useEffect(() => {
     if (searchQuery.trim()) {
-      const results = templates.filter(template =>
+      const results = allTemplates.filter(template =>
         template.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         template.template_type.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        template.template_type_display.toLowerCase().includes(searchQuery.toLowerCase()) ||
         template.category.toLowerCase().includes(searchQuery.toLowerCase())
       );
       setSearchResults(results);
@@ -61,22 +61,19 @@ const MockupCategoriesContainer: React.FC = () => {
       setSearchResults([]);
       setShowSearchResults(false);
     }
-  }, [searchQuery, templates]);
+  }, [searchQuery, allTemplates]);
 
   const handleTemplateClick = (template: MockupTemplate) => {
     router.push(`/mockups/${template.category}?highlight=${template.id}`);
   };
 
-  const handleCategoryClick = (category: 'apparel' | 'accessories') => {
-    router.push(`/mockups/${category}`);
+  const handleCategoryClick = (categorySlug: string) => {
+    router.push(`/mockups/${categorySlug}`);
   };
 
   const handleSearchInputChange = (value: string) => {
     setSearchQuery(value);
   };
-
-  const apparelCount = templates.filter(t => t.category === 'apparel').length;
-  const accessoriesCount = templates.filter(t => t.category === 'accessories').length;
 
   // Show loading state while auth is being determined
   if (authLoading) {
@@ -84,12 +81,10 @@ const MockupCategoriesContainer: React.FC = () => {
       <MockupCategoriesView
         isAuthenticated={true}
         isLoading={true}
-        templates={[]}
+        categories={[]}
         searchQuery=""
         searchResults={[]}
         showSearchResults={false}
-        apparelCount={0}
-        accessoriesCount={0}
         userBalance={0}
         onSearchInputChange={() => {}}
         onTemplateClick={() => {}}
@@ -103,12 +98,10 @@ const MockupCategoriesContainer: React.FC = () => {
       <MockupCategoriesView
         isAuthenticated={false}
         isLoading={false}
-        templates={[]}
+        categories={[]}
         searchQuery=""
         searchResults={[]}
         showSearchResults={false}
-        apparelCount={0}
-        accessoriesCount={0}
         userBalance={0}
         onSearchInputChange={() => {}}
         onTemplateClick={() => {}}
@@ -121,12 +114,10 @@ const MockupCategoriesContainer: React.FC = () => {
     <MockupCategoriesView
       isAuthenticated={true}
       isLoading={isLoading}
-      templates={templates}
+      categories={categories}
       searchQuery={searchQuery}
       searchResults={searchResults}
       showSearchResults={showSearchResults}
-      apparelCount={apparelCount}
-      accessoriesCount={accessoriesCount}
       userBalance={profile?.credit_balance || 0}
       onSearchInputChange={handleSearchInputChange}
       onTemplateClick={handleTemplateClick}
