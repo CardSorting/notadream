@@ -27,9 +27,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.getenv('SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 'yes', 'on')
 
-ALLOWED_HOSTS = []
+# Production hosts configuration
+if DEBUG:
+    ALLOWED_HOSTS = []
+else:
+    ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '').split(',') if os.getenv('ALLOWED_HOSTS') else []
 
 
 # Application definition
@@ -167,20 +171,29 @@ REST_FRAMEWORK = {
 }
 
 # Celery Configuration
-UPSTASH_REDIS_REST_URL = os.getenv('UPSTASH_REDIS_REST_URL', 'https://sharp-hen-59857.upstash.io')
-UPSTASH_REDIS_REST_TOKEN = os.getenv('UPSTASH_REDIS_REST_TOKEN', 'AunRAAIgcDG5nfJX4WRAAfXPZvOVkEzGOTxnX3YvmiVenbKaKeVFEg')
+# Environment-based configuration for development and production
 
-# Use Upstash Redis for production
-if UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN:
-    # Extract host from URL
-    redis_host = UPSTASH_REDIS_REST_URL.replace('https://', '').replace('http://', '')
-    CELERY_BROKER_URL = f"redis://:{UPSTASH_REDIS_REST_TOKEN}@{redis_host}:6379/0?ssl_cert_reqs=CERT_REQUIRED"
-    CELERY_RESULT_BACKEND = f"redis://:{UPSTASH_REDIS_REST_TOKEN}@{redis_host}:6379/0?ssl_cert_reqs=CERT_REQUIRED"
+# Check if we're in production (you can customize this logic)
+IS_PRODUCTION = os.getenv('DJANGO_ENV') == 'production' or not DEBUG
+
+if IS_PRODUCTION:
+    # Production: Use Upstash Redis with custom broker
+    UPSTASH_REDIS_REST_URL = os.getenv('UPSTASH_REDIS_REST_URL')
+    UPSTASH_REDIS_REST_TOKEN = os.getenv('UPSTASH_REDIS_REST_TOKEN')
+    
+    if not UPSTASH_REDIS_REST_URL or not UPSTASH_REDIS_REST_TOKEN:
+        raise ValueError("UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN must be set in production")
+    
+    # Use custom Upstash broker
+    CELERY_BROKER_URL = 'upstash://'  # Custom scheme for our broker
+    CELERY_RESULT_BACKEND = 'cache+upstash://'  # Custom result backend
+    
 else:
-    # Fallback to local Redis for development
+    # Development: Use local Redis
     CELERY_BROKER_URL = os.getenv('REDIS_URL', 'redis://localhost:6379/0')
     CELERY_RESULT_BACKEND = os.getenv('REDIS_URL', 'redis://localhost:6379/0')
 
+# Common Celery settings
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
@@ -190,10 +203,20 @@ CELERY_TASK_TRACK_STARTED = True
 CELERY_TASK_TIME_LIMIT = 30 * 60
 CELERY_TASK_SOFT_TIME_LIMIT = 25 * 60
 
+# Use database for beat scheduling
 CELERY_BEAT_SCHEDULER = 'django_celery_beat.schedulers:DatabaseScheduler'
 
-CELERY_RESULT_BACKEND = 'django-db'
-CELERY_RESULT_EXTENDED = True
+# Additional production settings
+if IS_PRODUCTION:
+    CELERY_TASK_ALWAYS_EAGER = False
+    CELERY_TASK_EAGER_PROPAGATES = False
+    CELERY_WORKER_PREFETCH_MULTIPLIER = 4
+    CELERY_TASK_ACKS_LATE = True
+    CELERY_WORKER_DISABLE_RATE_LIMITS = False
+else:
+    # Development settings for easier debugging
+    CELERY_TASK_ALWAYS_EAGER = False  # Set to True if you want synchronous execution
+    CELERY_TASK_EAGER_PROPAGATES = True
 
 # Backblaze B2 Configuration
 B2_ENDPOINT = os.getenv('B2_ENDPOINT')
@@ -205,16 +228,22 @@ B2_APP_KEY = os.getenv('B2_APP_KEY')
 B2_PUBLIC_URL = os.getenv('B2_PUBLIC_URL')
 
 # CORS settings
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "http://localhost:3001", 
-    "http://127.0.0.1:3000",
-    "http://127.0.0.1:3001",
-]
+if DEBUG:
+    # Development CORS settings
+    CORS_ALLOWED_ORIGINS = [
+        "http://localhost:3000",
+        "http://localhost:3001", 
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:3001",
+    ]
+    CORS_ALLOW_ALL_ORIGINS = True
+else:
+    # Production CORS settings
+    cors_origins = os.getenv('CORS_ALLOWED_ORIGINS', '')
+    CORS_ALLOWED_ORIGINS = cors_origins.split(',') if cors_origins else []
+    CORS_ALLOW_ALL_ORIGINS = False
 
 CORS_ALLOW_CREDENTIALS = True
-
-CORS_ALLOW_ALL_ORIGINS = DEBUG  # Only allow all origins in development
 
 # Allow all headers for development
 CORS_ALLOW_HEADERS = [
